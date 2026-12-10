@@ -7,6 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # tools/version.sh's NNNN is the total commit count
+      # The build image has no git (tools/version.sh needs it), so the
+      # count is taken here and passed in as SAS_CPP_NN (tools/version.sh).
+      - name: commit count
+        run: echo "SAS_CPP_NN=$(git rev-list HEAD --count)" >> "$GITHUB_ENV"
       - name: build
         run: |
           cd docker

@@ -3,4 +3,8 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        # tools/version.sh needs it: the image has no git; empty
+        # makes the Debian package step refuse (no non-advancing versions)
+        SAS_CPP_NN: ${SAS_CPP_NN:-}
     command: /opt/sas_cpp/docker/build.sh

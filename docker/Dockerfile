@@ -27,4 +27,9 @@ RUN ln -s /usr/include/eigen3/Eigen /usr/include/Eigen
 WORKDIR /opt/sas_cpp
 COPY . /opt/sas_cpp
 
+# The NNNN of the YY.MM.NNNN version (tools/version.sh): the image has no git,
+# so the caller passes the commit count in (docker/compose.yml).
+ARG SAS_CPP_NN=
+ENV SAS_CPP_NN=${SAS_CPP_NN}
+
 CMD ["bash", "/opt/sas_cpp/docker/build.sh"]
