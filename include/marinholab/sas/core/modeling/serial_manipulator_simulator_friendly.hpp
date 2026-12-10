@@ -76,6 +76,15 @@ protected:
     DQ _get_w(const int& ith) const;
     DQ _joint_transformation(const double& q, const int& ith) const;
 
+    /**
+     * @brief The ith link's unit dual quaternion at joint value q (same as _joint_transformation()).
+     *
+     * dqrobotics 20.04.0-0~202612* made DQ_SerialManipulator::_get_link2dq() (and _get_w()) pure
+     * virtual: without this the class is abstract there. Declared without `override` so it also
+     * builds against earlier dqrobotics, where the base has no such method.
+     */
+    DQ _get_link2dq(const double& q, const int& ith) const;  // NOLINT(modernize-use-override)
+
 public:
     SerialManipulatorSimulatorFriendly() = delete;
     /**

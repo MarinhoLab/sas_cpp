@@ -121,6 +121,11 @@ DQ SerialManipulatorSimulatorFriendly::_joint_transformation(const double& q, co
  * @return The dual quaternion representing the joint axis.
  * @throws std::runtime_error if the joint's actuation type is invalid.
  */
+DQ SerialManipulatorSimulatorFriendly::_get_link2dq(const double& q, const int& ith) const
+{
+    return _joint_transformation(q, ith);
+}
+
 DQ SerialManipulatorSimulatorFriendly::_get_w(const int& ith) const
 {
     switch (actuation_types_.at(ith))
