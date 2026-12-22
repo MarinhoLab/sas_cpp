@@ -67,11 +67,11 @@ protected:
     std::unique_ptr<std::thread> watchdog_thread_;
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_point_from_the_client_;
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_point_from_the_server_;
-    bool watchdog_status_;
+    bool watchdog_status_ = true;
     void _watchdog_thread_function();
     std::mutex mutex_watchdog_;
     double max_acceptable_delay_ = 0.1;
-    double watchdog_period_;
+    double watchdog_period_ = 0.0;
 
     RobotDriver(const std::shared_ptr<ShutdownSignaler>& shutdown_signaler_);
     [[deprecated("Use RobotDriver(const std::shared_ptr<ShutdownSignaler>& shutdown_signaler_) instead.")]]

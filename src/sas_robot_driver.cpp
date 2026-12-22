@@ -136,6 +136,9 @@ void RobotDriver::_watchdog_thread_function()
         {
             std::scoped_lock lock(watchdog_exception_mutex_);
             watchdog_exception_ = std::current_exception();
+            // An alarm is final, so there is nothing left to watch. Carrying on would skip the sleep
+            // above in every iteration, and take a whole CPU core until the driver is destroyed.
+            return;
         }
     }
 }
@@ -154,7 +157,19 @@ void RobotDriver::watchdog_start(const std::chrono::nanoseconds& period)
     }
 
     if (!watchdog_thread_)
+    {
+        {
+            // Give the first trigger one period to arrive. The thread would otherwise compare the
+            // current time with the epoch, and raise an alarm if it ran before that trigger.
+            std::scoped_lock lock(mutex_watchdog_);
+            if (time_point_from_the_server_.time_since_epoch().count() == 0)
+            {
+                time_point_from_the_server_ = std::chrono::system_clock::now();
+                time_point_from_the_client_ = time_point_from_the_server_;
+            }
+        }
         watchdog_thread_ = std::make_unique<std::thread>(&RobotDriver::_watchdog_thread_function, this);
+    }
 }
 
 /**
