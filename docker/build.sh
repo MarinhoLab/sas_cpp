@@ -6,8 +6,10 @@
 #   4. CMake build with the static-library toggle (-DBUILD_SHARED_LIBS=OFF)
 #   5. Debian package via the usual dpkg-buildpackage -us -uc -b
 #   6. Install the .deb and build a downstream consumer via find_package
+#   7. Upgrade to the library of the next month (docker/test_upgrade.sh)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ROOT="${PWD}"
 
 echo "=== Version: $(bash tools/version.sh) ==="
 
@@ -47,7 +49,7 @@ echo "=== Debian package ==="
 bash tools/bump-changelog.sh
 dpkg-buildpackage -us -uc -b
 ls -la ../*.deb
-DEB="$(ls ../*.deb | head -n1)"
+DEB="$(realpath "$(ls ../*.deb | head -n1)")"
 
 # --- 6: install + downstream consumer ---
 echo "=== Installing ${DEB} ==="
@@ -82,5 +84,9 @@ EOF
 cmake -B b .
 cmake --build b
 ./b/consumer
+
+# --- 7: upgrades ---
+echo "=== Upgrade to the library of the next month ==="
+bash "${ROOT}/docker/test_upgrade.sh" "${DEB}"
 
 echo "=== ALL CHECKS PASSED ==="

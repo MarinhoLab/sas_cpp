@@ -18,6 +18,23 @@ Multi-Arch: same
 # ships from the DQ Robotics PPA (not the Ubuntu archive), so dpkg-shlibdeps
 # cannot infer it. Declare it explicitly (unversioned, as PPA versions roll).
 Depends: libdqrobotics, ${shlibs:Depends}, ${misc:Depends}
+# The packages that were published before they limited the version of this
+# library themselves, see debian/rules. New packages do not belong here.
+Breaks: libdqrobotics-interface-mujoco (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-common (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-datalogger (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-force-sensor (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-operator-side-receiver (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-patient-side-manager (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-brov2 (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-coppeliasim (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-gazebo (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-kuka (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-mujoco (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-driver-ur (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-kinematics (<< ${sas:ThisMonth}),
+ ros-jazzy-sas-robot-kinematics-constrained-multiarm (<< ${sas:ThisMonth})
 Description: ROS-free C++ core of the SmartArmStack
  The marinholab_sas_core package provides the ROS-independent C++ core of
  the SmartArmStack project: the Clock loop-timing utility, the ThreadManager
