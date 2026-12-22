@@ -74,7 +74,9 @@ private:
 
     const bool enable_statistics_;
 
-    std::map<std::tuple<TimeType, Statistics>, std::tuple<std::chrono::nanoseconds, long>> statistics_map_;
+    // Kept as double: a mean in whole nanoseconds is rounded down in every update, and drifts.
+    using NanosecondsDouble = std::chrono::duration<double, std::nano>;
+    std::map<std::tuple<TimeType, Statistics>, std::tuple<NanosecondsDouble, long>> statistics_map_;
     void _compute_statistics_();
 
 public:
@@ -118,21 +120,21 @@ public:
 
     /**
      * @brief Sleep for the specified duration while allowing early exit via break_loop
-     * @param seconds Sleep duration in seconds
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
      * @param break_loop Pointer to an atomic boolean that will interrupt the sleep if set
      */
     void safe_sleep_seconds(const double& seconds, std::atomic_bool* break_loop);
 
     /**
      * @brief Sleep for the specified duration while allowing early exit via a ShutdownSignaler
-     * @param seconds Sleep duration in seconds
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
      * @param shutdown_signaler Shared pointer to a ShutdownSignaler. The sleep is interrupted once should_shutdown() returns true
      */
     void safe_sleep_seconds(const double& seconds, const std::shared_ptr<ShutdownSignaler>& shutdown_signaler);
 
     /**
      * @brief Block the calling thread for the specified duration (no early exit)
-     * @param seconds Sleep duration in seconds
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
      */
     void blocking_sleep_seconds(const double& seconds);
 
@@ -168,7 +170,7 @@ public:
     ///Deprecated
     [[deprecated("Use get_time(marinholab::sas::core::Clock::Computational) instead.")]]
     double get_computation_time() const;
-    [[deprecated("Use get_time(marinholab::sas::core::Clock::Idle) instead.")]]
+    [[deprecated("Use get_time(marinholab::sas::core::Clock::Idle) instead. It returns seconds, not nanoseconds.")]]
     double get_sleep_time() const;
     [[deprecated("Use get_time(marinholab::sas::core::Clock::EffectiveSampling) instead.")]]
     double get_effective_thread_sampling_time_sec() const;

@@ -27,6 +27,7 @@
  * @brief Timing utilities for control loops.
  */
 
+#include <cmath>
 #include <thread>
 
 #include "marinholab/sas/core/sas_clock.hpp"
@@ -34,12 +35,27 @@
 namespace marinholab::sas::core
 {
 
+namespace
+{
+/**
+ * @brief The number of periods that cover the given time.
+ *
+ * The tolerance keeps rounding errors from adding a period: 0.3 s are three
+ * periods of 0.1 s, although neither 0.3 nor 0.1 has an exact representation.
+ */
+long periods_in(const double& seconds, const double& period)
+{
+    return static_cast<long>(std::ceil(seconds / period - 1e-6));
+}
+}  // namespace
+
 Clock::Clock(const double& sampling_time_in_seconds, const bool& enable_statistics)
     : Object("marinholab::sas::core::Clock"),
-      target_sampling_time_(std::chrono::nanoseconds(int(sampling_time_in_seconds * 1e9))),
+      target_sampling_time_(
+          std::chrono::round<std::chrono::nanoseconds>(std::chrono::duration<double>(sampling_time_in_seconds))),
       overrun_sampling_time_count_(0),
       enable_statistics_(enable_statistics),
-      statistics_map_({{{TimeType::Computational, Statistics::Mean}, {std::chrono::nanoseconds(0), 0}}})
+      statistics_map_({{{TimeType::Computational, Statistics::Mean}, {NanosecondsDouble(0), 0}}})
 {
 }
 
@@ -48,8 +64,8 @@ void Clock::_compute_statistics_()
     for (const auto& time_type : {TimeType::Computational, TimeType::EffectiveSampling, TimeType::Idle})
     {
         auto [mean, size] = statistics_map_[{time_type, Statistics::Mean}];
-        statistics_map_[{time_type, Statistics::Mean}] = {incremental_mean(mean, size, kept_times_map_.at(time_type)),
-                                                          size + 1};
+        statistics_map_[{time_type, Statistics::Mean}] = {
+            incremental_mean<NanosecondsDouble>(mean, size, kept_times_map_.at(time_type)), size + 1};
     }
 }
 
@@ -143,7 +159,8 @@ double Clock::get_elapsed_time_sec() const
 
 void Clock::safe_sleep_seconds(const double& seconds, std::atomic_bool* break_loop)
 {
-    for (int i = 0; i < int(seconds / get_desired_thread_sampling_time_sec()) && !(*break_loop); i++)
+    const long periods = periods_in(seconds, get_desired_thread_sampling_time_sec());
+    for (long i = 0; i < periods && !(*break_loop); i++)
     {
         update_and_sleep();
     }
@@ -151,8 +168,8 @@ void Clock::safe_sleep_seconds(const double& seconds, std::atomic_bool* break_lo
 
 void Clock::safe_sleep_seconds(const double& seconds, const std::shared_ptr<ShutdownSignaler>& shutdown_signaler)
 {
-    for (int i = 0; i < int(seconds / get_desired_thread_sampling_time_sec()) && !shutdown_signaler->should_shutdown();
-         i++)
+    const long periods = periods_in(seconds, get_desired_thread_sampling_time_sec());
+    for (long i = 0; i < periods && !shutdown_signaler->should_shutdown(); i++)
     {
         update_and_sleep();
     }
@@ -160,7 +177,8 @@ void Clock::safe_sleep_seconds(const double& seconds, const std::shared_ptr<Shut
 
 void Clock::blocking_sleep_seconds(const double& seconds)
 {
-    for (int i = 0; i < int(seconds / get_desired_thread_sampling_time_sec()); i++)
+    const long periods = periods_in(seconds, get_desired_thread_sampling_time_sec());
+    for (long i = 0; i < periods; i++)
     {
         update_and_sleep();
     }
