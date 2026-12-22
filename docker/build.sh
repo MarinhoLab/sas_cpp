@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 # Full build + test pipeline for marinholab_sas_core:
 #   1. CMake build (shared library, the default)
-#   2. Run all example executables
-#   3. CMake build with the static-library toggle (-DBUILD_SHARED_LIBS=OFF)
-#   4. Debian package via the usual dpkg-buildpackage -us -uc -b
-#   5. Install the .deb and build a downstream consumer via find_package
+#   2. Run the unit tests and all example executables
+#   3. Run the unit tests again with the address and undefined behaviour sanitizers
+#   4. CMake build with the static-library toggle (-DBUILD_SHARED_LIBS=OFF)
+#   5. Debian package via the usual dpkg-buildpackage -us -uc -b
+#   6. Install the .deb and build a downstream consumer via find_package
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "=== Version: $(bash tools/version.sh) ==="
 
-# --- 1+2: shared build (default) and examples ---
-cmake -B build -DCMAKE_BUILD_TYPE=Release
+# --- 1+2: shared build (default), unit tests and examples ---
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DMARINHO_LAB_SAS_CORE_BUILD_TESTS=ON
 cmake --build build -j"$(nproc)"
 ls -la build/libmarinholab_sas_core.so*
+echo "=== Unit tests ==="
+ctest --test-dir build --output-on-failure --no-tests=error
 
 for example in sas_core_example sas_clock_example sas_clock_sched_fifo_example \
                thread_manager_example sas_robot_driver_example; do
@@ -21,21 +24,32 @@ for example in sas_core_example sas_clock_example sas_clock_sched_fifo_example \
     timeout 120 "build/${example}"
 done
 
-# --- 3: static build toggle ---
+# --- 3: unit tests with sanitizers ---
+echo "=== Unit tests with the address and undefined behaviour sanitizers ==="
+# EIGEN_MALLOC_ALREADY_ALIGNED: Eigen changes its allocator when it sees the address
+# sanitizer, and could then not free the matrices that libdqrobotics allocated.
+cmake -B build-san -DCMAKE_BUILD_TYPE=Debug -DMARINHO_LAB_SAS_CORE_BUILD_EXAMPLES=OFF \
+      -DMARINHO_LAB_SAS_CORE_BUILD_TESTS=ON \
+      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -DEIGEN_MALLOC_ALREADY_ALIGNED=1"
+cmake --build build-san -j"$(nproc)"
+ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+    ctest --test-dir build-san --output-on-failure --no-tests=error
+
+# --- 4: static build toggle ---
 echo "=== Static build (-DBUILD_SHARED_LIBS=OFF) ==="
 cmake -B build-static -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
 cmake --build build-static -j"$(nproc)"
 ls -la build-static/libmarinholab_sas_core.a
 "build-static/sas_core_example"
 
-# --- 4: Debian package ---
+# --- 5: Debian package ---
 echo "=== Debian package ==="
 bash tools/bump-changelog.sh
 dpkg-buildpackage -us -uc -b
 ls -la ../*.deb
 DEB="$(ls ../*.deb | head -n1)"
 
-# --- 5: install + downstream consumer ---
+# --- 6: install + downstream consumer ---
 echo "=== Installing ${DEB} ==="
 dpkg -i "${DEB}"
 dpkg -L libmarinholab-sas-core | grep -E "libmarinholab|cmake/marinholab|include/marinholab" | head -20

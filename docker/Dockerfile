@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # it is provided by the DQ Robotics PPA (noble, amd64/arm64).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential g++ cmake make pkg-config \
-        libeigen3-dev \
+        libeigen3-dev libgtest-dev \
         software-properties-common ca-certificates \
         dpkg-dev debhelper devscripts \
     && rm -rf /var/lib/apt/lists/*

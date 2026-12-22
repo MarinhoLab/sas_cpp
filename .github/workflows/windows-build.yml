@@ -14,7 +14,7 @@ jobs:
         run: |
           git clone https://github.com/microsoft/vcpkg C:/vcpkg
           C:/vcpkg/./bootstrap-vcpkg.bat
-          C:/vcpkg/./vcpkg install eigen3:x64-windows
+          C:/vcpkg/./vcpkg install eigen3:x64-windows gtest:x64-windows
 
       - name: Build & install dqrobotics
         shell: cmd
@@ -34,11 +34,17 @@ jobs:
           cmake -B build ^
                 -DCMAKE_BUILD_TYPE=Release ^
                 -DBUILD_SHARED_LIBS=OFF ^
+                -DMARINHO_LAB_SAS_CORE_BUILD_TESTS=ON ^
                 -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake ^
                 -DVCPKG_TARGET_TRIPLET=x64-windows ^
                 -DDQROBOTICS_INCLUDE_DIR=C:/dqrobotics/include ^
                 -DDQROBOTICS_LIBRARY=C:/dqrobotics/lib/dqrobotics.lib
           cmake --build build --config Release -j
+
+      - name: Run tests
+        env:
+          PATH: ${{ env.PATH }};C:\dqrobotics\bin
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
 
       - name: Run examples
         env:

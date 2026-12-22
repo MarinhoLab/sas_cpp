@@ -41,6 +41,7 @@ the full list of SmartArmStack packages is on
   (namespace `marinholab::sas::core`).
 - `src/` — library implementation.
 - `examples/` — C++ example programs (built by default).
+- `tests/` — unit tests (GoogleTest, not built by default).
 - `docker/` — `ubuntu:noble` build environment and full test pipeline.
 - `debian/` — Debian packaging (native source package).
 - `tools/version.sh` — rolling version computation.
@@ -88,6 +89,14 @@ cmake --build build -j
 - For a **static** library instead: `cmake -B build -DBUILD_SHARED_LIBS=OFF`.
 - Example executables are built by default; disable with
   `-DMARINHO_LAB_SAS_CORE_BUILD_EXAMPLES=OFF`.
+- The unit tests need GoogleTest (`apt-get install libgtest-dev`,
+  `brew install googletest` or `vcpkg install gtest`). Build and run them with:
+
+  ```bash
+  cmake -B build -DMARINHO_LAB_SAS_CORE_BUILD_TESTS=ON
+  cmake --build build -j
+  ctest --test-dir build --output-on-failure
+  ```
 
 ### Prerequisites
 

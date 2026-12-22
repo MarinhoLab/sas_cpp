@@ -12,7 +12,7 @@ jobs:
       - name: Install build dependencies
         run: |
           brew update
-          brew install cmake eigen
+          brew install cmake eigen googletest
 
       # dqrobotics has no macOS package; build it from source.
       - name: Build & install dqrobotics
@@ -27,9 +27,15 @@ jobs:
       - name: Build marinholab_sas_core
         run: |
           cmake -B build -DCMAKE_BUILD_TYPE=Release \
+                -DMARINHO_LAB_SAS_CORE_BUILD_TESTS=ON \
                 -DDQROBOTICS_INCLUDE_DIR=/usr/local/include \
                 -DDQROBOTICS_LIBRARY=/usr/local/lib/libdqrobotics.dylib
           cmake --build build -j
+
+      - name: Run tests
+        run: |
+          export DYLD_LIBRARY_PATH=/usr/local/lib
+          ctest --test-dir build --output-on-failure --no-tests=error
 
       - name: Run examples
         run: |

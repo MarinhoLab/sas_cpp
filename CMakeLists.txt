@@ -9,6 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(MARINHO_LAB_SAS_CORE_BUILD_EXAMPLES "Build the example executables" ON)
+option(MARINHO_LAB_SAS_CORE_BUILD_TESTS "Build the unit tests (needs GoogleTest)" OFF)
 # A parent project that links the library into its own binary (and provides
 # dqrobotics::dqrobotics from a non-installed target) can turn the install rules
 # and the exported CMake package off.
@@ -95,6 +96,12 @@ if(MARINHO_LAB_SAS_CORE_BUILD_EXAMPLES)
     endforeach()
     add_executable(sas_robot_driver_example examples/sas_robot_driver_example_main.cpp)
     target_link_libraries(sas_robot_driver_example PRIVATE marinholab_sas_core)
+endif()
+
+# ---- Tests ----
+if(MARINHO_LAB_SAS_CORE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()
 
 # ---- Install ----
