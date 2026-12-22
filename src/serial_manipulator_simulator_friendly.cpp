@@ -207,7 +207,9 @@ Eigen::MatrixXd SerialManipulatorSimulatorFriendly::raw_pose_jacobian_derivative
     for (int i = 0; i < n; i++)
     {
         const DQ w = _get_w(i);
-        const DQ z = 0.5 * x * w * conj(x);
+        // As in raw_pose_jacobian, the axis of the joint comes after its first offset.
+        const DQ x_before = x * offset_before_.at(i);
+        const DQ z = 0.5 * Ad(x_before, w);
 
         Eigen::VectorXd vec_zdot;
         if (i == 0)
@@ -216,8 +218,9 @@ Eigen::MatrixXd SerialManipulatorSimulatorFriendly::raw_pose_jacobian_derivative
         }
         else
         {
-            vec_zdot =
-                0.5 * (haminus8(w * conj(x)) + hamiplus8(x * w) * C8()) * raw_pose_jacobian(q, i - 1) * q_dot.head(i);
+            const Eigen::VectorXd vec_x_before_dot =
+                haminus8(offset_before_.at(i)) * raw_pose_jacobian(q, i - 1) * q_dot.head(i);
+            vec_zdot = 0.5 * (haminus8(w * conj(x_before)) + hamiplus8(x_before * w) * C8()) * vec_x_before_dot;
         }
 
         J_dot.col(jth) = haminus8(x_effector) * vec_zdot + hamiplus8(z) * vec_x_effector_dot;
