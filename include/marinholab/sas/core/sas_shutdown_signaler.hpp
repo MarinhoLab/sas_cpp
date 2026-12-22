@@ -45,7 +45,7 @@ class ShutdownSignaler
 {
 private:
     std::atomic_bool* external_shutdown_signal_{nullptr};
-    bool internal_shutdown_signal_{false};
+    std::atomic_bool internal_shutdown_signal_{false};
 
 public:
     /**

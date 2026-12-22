@@ -39,7 +39,7 @@ std::vector<double> vectorxd_to_std_vector_double(const Eigen::VectorXd& vectorx
 
 Eigen::VectorXd std_vector_double_to_vectorxd(std::vector<double> std_vector_double)
 {
-    double* ptr = &std_vector_double[0];
+    double* ptr = std_vector_double.data();
     Eigen::Map<Eigen::VectorXd> vec(
         ptr, std_vector_double.size());  //We need access to the pointer here so we cannot use const ref
     return vec;
@@ -58,7 +58,7 @@ std::vector<int> vectorxi_to_std_vector_int(const Eigen::VectorXi& vectorxi)
 
 Eigen::VectorXi std_vector_int_to_vectorxi(std::vector<int> std_vector_int)
 {
-    int* ptr = &std_vector_int[0];
+    int* ptr = std_vector_int.data();
     Eigen::Map<Eigen::VectorXi> vec(
         ptr, std_vector_int.size());  //We need access to the pointer here so we cannot use const ref
     return vec;
