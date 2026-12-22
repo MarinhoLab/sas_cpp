@@ -414,7 +414,8 @@ void ThreadManager::apply_cpu_affinity()
     CPU_ZERO(&cpuset);
     CPU_SET(cpu_core_, &cpuset);
 
-    pthread_t thread_handle = thread_.native_handle();
+    // Not thread_.native_handle(): start() may still be storing thread_ when this runs.
+    pthread_t thread_handle = pthread_self();
     if (pthread_setaffinity_np(thread_handle, sizeof(cpu_set_t), &cpuset) != 0)
     {
         std::cerr << "Warning: Failed to set CPU affinity for thread '" << thread_name_ << "' to core " << cpu_core_
