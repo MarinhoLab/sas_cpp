@@ -1,4 +1,4 @@
-# Compute the rolling version (YY.MM.NN) at configure time.
+# Compute the rolling version (YY.MM.NNNN) at configure time.
 # Falls back to a hardcoded version when tools/version.sh is unavailable
 # (e.g. when building from a release tarball without the tools/ directory).
 set(SAS_CORE_FALLBACK_VERSION "26.09.00")

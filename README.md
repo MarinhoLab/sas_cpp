@@ -50,15 +50,15 @@ The library depends on **Eigen3** and **dqrobotics**.
 
 ## Versioning
 
-The project uses a rolling `YY.MM.NN` version:
+The project uses a rolling `YY.MM.NNNN` version, e.g. `26.12.0029`:
 
-- `YY.MM` — the current month (e.g. `26.09` for September 2026).
-- `NN` — the number of commits since the version tag `vYY.MM`
-  (e.g. `v26.09`); `00` when the tag does not exist yet.
+- `YY.MM` — the current month (e.g. `26.12` for December 2026).
+- `NNNN` — the number of all commits, with leading zeros. It needs no tag
+  and does not start again in a new month.
 
-The version is computed at build time by `tools/version.sh`; the first
-release after a new month starts at `.00` and rolls forward with each
-commit.
+The version is computed at build time by `tools/version.sh`. It needs the
+complete git history: in a shallow clone it stops with an error. Without
+git, set the number of commits in the environment variable `SAS_CPP_NN`.
 
 ## Platform compatibility
 
@@ -175,5 +175,7 @@ examples, the static-library toggle, and the Debian package) lives in
 
 ```bash
 cd docker
+export SAS_CPP_NN=$(git rev-list HEAD --count)   # for the version, the image has no git
+docker compose build
 docker compose run --rm marinholab_sas_core
 ```
