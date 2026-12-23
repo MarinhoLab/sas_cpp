@@ -20,8 +20,8 @@
  * @file test_clock.cpp
  * @brief Tests for the Clock: sampling time, statistics, overruns and sleeps.
  *
- * Lower bounds on the time spent are tight, because a sleep must never be
- * shorter than requested. Upper bounds are loose, because the machine running
+ * Lower bounds on the time spent are tight, because a sleep that starts right
+ * after init() must never be shorter than requested. Upper bounds are loose, because the machine running
  * the tests can be busy.
  */
 #include <gtest/gtest.h>

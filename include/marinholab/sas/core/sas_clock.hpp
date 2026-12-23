@@ -101,7 +101,7 @@ public:
     void update_and_sleep();
 
     /**
-     * @brief Get elapsed time since last update in seconds
+     * @brief Get the elapsed time since init() in seconds
      * @return Elapsed time in seconds
      */
     double get_elapsed_time_sec() const;
@@ -120,21 +120,24 @@ public:
 
     /**
      * @brief Sleep for the specified duration while allowing early exit via break_loop
-     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times. The first one ends with
+     *        the current period of the loop, so the sleep can be up to one sampling time shorter
      * @param break_loop Pointer to an atomic boolean that will interrupt the sleep if set
      */
     void safe_sleep_seconds(const double& seconds, std::atomic_bool* break_loop);
 
     /**
      * @brief Sleep for the specified duration while allowing early exit via a ShutdownSignaler
-     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times. The first one ends with
+     *        the current period of the loop, so the sleep can be up to one sampling time shorter
      * @param shutdown_signaler Shared pointer to a ShutdownSignaler. The sleep is interrupted once should_shutdown() returns true
      */
     void safe_sleep_seconds(const double& seconds, const std::shared_ptr<ShutdownSignaler>& shutdown_signaler);
 
     /**
      * @brief Block the calling thread for the specified duration (no early exit)
-     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times
+     * @param seconds Sleep duration in seconds, rounded up to a whole number of sampling times. The first one ends with
+     *        the current period of the loop, so the sleep can be up to one sampling time shorter
      */
     void blocking_sleep_seconds(const double& seconds);
 

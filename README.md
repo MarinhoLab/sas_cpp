@@ -57,8 +57,8 @@ The project uses a rolling `YY.MM.NNNN` version, e.g. `26.12.0029`:
   and does not start again in a new month.
 
 The version is computed at build time by `tools/version.sh`. It needs the
-complete git history: in a shallow clone it stops with an error. Without
-git, set the number of commits in the environment variable `SAS_CPP_NN`.
+complete git history: in a shallow clone the number is too low, and there is
+no error. Without git, set the number of commits in the environment variable `SAS_CPP_NN`.
 
 ## Platform compatibility
 
