@@ -46,6 +46,10 @@ namespace marinholab::sas::core
 
 /**
  * @brief Clock utility for timing and statistics in control loops.
+ *
+ * Deadlines and durations are measured with std::chrono::steady_clock, so a change
+ * of the system time (NTP, set by hand) does not affect them. Only get_initial_time()
+ * and get_last_update_time() return the system time.
  */
 class Clock : private marinholab::sas::core::Object
 {
@@ -60,11 +64,16 @@ public:
 
 private:
     // https://stackoverflow.com/questions/65397041/apple-clang-why-can-i-not-create-a-time-point-from-stdchrononanoseconds
+    // Timestamps for the user. Never use them to measure time: the system clock can jump.
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_initial_;
-    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> next_loop_deadline_;
+    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_last_update_;
 
-    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_before_sleep_;
-    std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_after_sleep_;
+    // Deadlines and durations need a clock that never jumps.
+    std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds> steady_time_initial_;
+    std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds> next_loop_deadline_;
+
+    std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds> time_before_sleep_;
+    std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds> time_after_sleep_;
 
     const std::chrono::nanoseconds target_sampling_time_;
 
@@ -108,13 +117,13 @@ public:
 
     /**
      * @brief Get the initial time point recorded by the clock
-     * @return time_point of the initial time
+     * @return time_point of the initial time, in system time. Use get_elapsed_time_sec() to measure the time since then
      */
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> get_initial_time() const;
 
     /**
      * @brief Get the time point of the last update
-     * @return time_point of the last update
+     * @return time_point of the last update, in system time
      */
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> get_last_update_time() const;
 
