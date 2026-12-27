@@ -73,18 +73,20 @@ void Clock::init()
 {
     // Get initial time
     time_initial_ = std::chrono::system_clock::now();
+    steady_time_initial_ = std::chrono::steady_clock::now();
 
     // Initialize all time points
-    time_before_sleep_ = time_initial_;
-    time_after_sleep_ = time_initial_;
-    next_loop_deadline_ = time_initial_;
+    time_last_update_ = time_initial_;
+    time_before_sleep_ = steady_time_initial_;
+    time_after_sleep_ = steady_time_initial_;
+    next_loop_deadline_ = steady_time_initial_;
 
     overrun_sampling_time_count_ = 0;
 }
 
 void Clock::update_and_sleep()
 {
-    time_before_sleep_ = std::chrono::system_clock::now();
+    time_before_sleep_ = std::chrono::steady_clock::now();
 
     // The required computation time
     kept_times_map_[TimeType::Computational] = time_before_sleep_ - time_after_sleep_;
@@ -106,7 +108,8 @@ void Clock::update_and_sleep()
     //Sleep until the deadline
     std::this_thread::sleep_until(next_loop_deadline_);
 
-    time_after_sleep_ = std::chrono::system_clock::now();
+    time_after_sleep_ = std::chrono::steady_clock::now();
+    time_last_update_ = std::chrono::system_clock::now();
     // The time spend sleeping
     kept_times_map_[TimeType::Idle] = time_after_sleep_ - time_before_sleep_;
 
@@ -131,7 +134,7 @@ double Clock::get_sleep_time() const
 
 std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> Clock::get_last_update_time() const
 {
-    return time_after_sleep_;
+    return time_last_update_;
 }
 
 double Clock::get_computation_time() const
@@ -153,8 +156,9 @@ double Clock::get_effective_thread_sampling_time_sec() const
 
 double Clock::get_elapsed_time_sec() const
 {
-    std::chrono::system_clock::time_point current_time = std::chrono::system_clock::now();
-    return std::chrono::duration_cast<std::chrono::duration<double>>(current_time - get_initial_time()).count();
+    return std::chrono::duration_cast<std::chrono::duration<double>>(std::chrono::steady_clock::now() -
+                                                                     steady_time_initial_)
+        .count();
 }
 
 void Clock::safe_sleep_seconds(const double& seconds, std::atomic_bool* break_loop)

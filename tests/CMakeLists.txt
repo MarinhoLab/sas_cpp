@@ -11,6 +11,11 @@ add_executable(marinholab_sas_core_tests
     test_thread_manager.cpp
 )
 target_link_libraries(marinholab_sas_core_tests PRIVATE marinholab_sas_core GTest::gtest_main)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # It replaces clock_gettime(). The shared libraries only see that if the executable exports it.
+    target_sources(marinholab_sas_core_tests PRIVATE test_clock_jumps.cpp)
+    set_target_properties(marinholab_sas_core_tests PROPERTIES ENABLE_EXPORTS ON)
+endif()
 
 # PRE_TEST lists the tests when ctest runs. By default the executable is
 # started during the build, when Windows does not find its DLLs yet.
