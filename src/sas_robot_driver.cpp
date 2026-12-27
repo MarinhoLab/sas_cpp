@@ -32,6 +32,7 @@
  * @brief Implementation of the RobotDriver base class and watchdog.
  */
 
+#include <algorithm>
 #include <marinholab/sas/core/sas_robot_driver.hpp>
 #include <marinholab/sas/core/sas_clock.hpp>
 
@@ -99,22 +100,19 @@ void RobotDriver::_watchdog_thread_function()
     {
         try
         {
-            std::chrono::system_clock::time_point current_time = std::chrono::system_clock::now();
-            double elapsed_time;
+            double clock_difference;
             double elapsed_time_same_clock;
             bool wstatus;
             {
                 std::scoped_lock lock(mutex_watchdog_);
-                elapsed_time = std::chrono::duration_cast<std::chrono::duration<double>>(current_time -
-                                                                                         time_point_from_the_client_)
-                                   .count();
-                elapsed_time_same_clock = std::chrono::duration_cast<std::chrono::duration<double>>(
-                                              current_time - time_point_from_the_server_)
-                                              .count();
+                clock_difference = std::abs(
+                    std::chrono::duration<double>(time_point_from_the_server_ - time_point_from_the_client_).count());
+                elapsed_time_same_clock =
+                    std::chrono::duration<double>(std::chrono::steady_clock::now() - steady_time_of_the_last_signal_)
+                        .count();
                 wstatus = watchdog_status_;
             }
 
-            double clock_difference = std::abs(elapsed_time - elapsed_time_same_clock);
             if (clock_difference > max_acceptable_delay_)
                 throw std::runtime_error(std::string("RobotDriver:: The watchdog signal is delayed, or the clocks "
                                                      "between the client and server are out of synch! ") +
@@ -166,6 +164,7 @@ void RobotDriver::watchdog_start(const std::chrono::nanoseconds& period)
             {
                 time_point_from_the_server_ = std::chrono::system_clock::now();
                 time_point_from_the_client_ = time_point_from_the_server_;
+                steady_time_of_the_last_signal_ = std::chrono::steady_clock::now();
             }
         }
         watchdog_thread_ = std::make_unique<std::thread>(&RobotDriver::_watchdog_thread_function, this);
@@ -186,6 +185,15 @@ void RobotDriver::watchdog_trigger(
 {
     {
         std::scoped_lock lock(mutex_watchdog_);
+        // RobotDriverROS passes the last signal again in each cycle. That must not hide that no new one arrives.
+        if (time_point_from_the_client != time_point_from_the_client_ ||
+            time_point_from_the_server != time_point_from_the_server_)
+        {
+            // It can have been received a while ago. If the system time went back since then, that is not known.
+            const std::chrono::nanoseconds age = std::chrono::system_clock::now() - time_point_from_the_server;
+            steady_time_of_the_last_signal_ =
+                std::chrono::steady_clock::now() - std::max(age, std::chrono::nanoseconds(0));
+        }
         time_point_from_the_client_ = time_point_from_the_client;
         time_point_from_the_server_ = time_point_from_the_server;
         watchdog_status_ = status;
