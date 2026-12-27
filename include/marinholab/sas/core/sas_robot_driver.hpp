@@ -67,6 +67,8 @@ protected:
     std::unique_ptr<std::thread> watchdog_thread_;
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_point_from_the_client_;
     std::chrono::time_point<std::chrono::system_clock, std::chrono::nanoseconds> time_point_from_the_server_;
+    // When the last new signal was received. The system clock can jump, so it can't measure how long ago that was.
+    std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds> steady_time_of_the_last_signal_;
     bool watchdog_status_ = true;
     void _watchdog_thread_function();
     std::mutex mutex_watchdog_;
@@ -165,6 +167,8 @@ public:
 
     /**
      * @brief Trigger the watchdog with timestamps from client/server and the current status
+     *
+     * This can be called again with the last signal. Only a signal with other timestamps counts as a new one.
      * @param time_point_from_the_client Time point provided by the client
      * @param time_point_from_the_server Time point provided by the server
      * @param status Current watchdog status flag

@@ -153,6 +153,24 @@ TEST_F(RobotDriverTest, WatchdogWaitsOnePeriodForTheFirstTrigger)
     EXPECT_TRUE(contains(alarm_within(driver_, milliseconds(5000)), "signal was lost"));
 }
 
+// RobotDriverROS passes the last signal again in each cycle, also when no new one arrives.
+TEST_F(RobotDriverTest, WatchdogRaisesAnAlarmWhenItOnlyGetsTheSameSignal)
+{
+    const auto last = system_clock::now();
+    const auto feed = [this, last]() { driver_.watchdog_trigger(last, last, true); };
+    feed();
+    driver_.watchdog_start(milliseconds(500));
+    EXPECT_TRUE(contains(alarm_within(driver_, milliseconds(2000), feed), "signal was lost"));
+}
+
+TEST_F(RobotDriverTest, WatchdogRaisesAnAlarmWhenTheFirstSignalIsOld)
+{
+    const auto old = system_clock::now() - milliseconds(6000);
+    driver_.watchdog_trigger(old, old, true);
+    driver_.watchdog_start(milliseconds(5000));
+    EXPECT_TRUE(contains(alarm_within(driver_, milliseconds(500)), "signal was lost"));
+}
+
 TEST_F(RobotDriverTest, WatchdogRaisesAnAlarmWhenTheClientAsksForIt)
 {
     driver_.watchdog_trigger(system_clock::now(), system_clock::now(), false);
