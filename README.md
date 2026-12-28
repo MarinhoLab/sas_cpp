@@ -70,6 +70,8 @@ number would be too low. Without git, set the number of commits in the environme
   default scheduling.
 - **Windows** — the library builds. The POSIX-only parts of `ThreadManager`
   are guarded, and the `SCHED_FIFO` example compiles to a no-op timing loop.
+  `Clock` uses a high-resolution timer, which needs Windows 10, version 1803,
+  or newer. Without it, the sampling times are at least 15.6 ms by default.
   Build `dqrobotics` from source with vcpkg (its CMake expects the vcpkg
   toolchain).
 

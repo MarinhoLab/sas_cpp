@@ -28,9 +28,23 @@
  */
 
 #include <cmath>
+#include <limits>
 #include <thread>
 
 #include "marinholab/sas/core/sas_clock.hpp"
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX  // the macro max of windows.h breaks std::numeric_limits<long>().max()
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION  // not in the SDKs before Windows 10, version 1803
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+#endif
 
 namespace marinholab::sas::core
 {
@@ -46,6 +60,70 @@ namespace
 long periods_in(const double& seconds, const double& period)
 {
     return static_cast<long>(std::ceil(seconds / period - 1e-6));
+}
+
+#ifdef _WIN32
+/**
+ * @brief A timer of Windows that does not wait for the ticks of the system.
+ *
+ * std::this_thread::sleep_until() wakes up in one of those ticks, which are 15.6 ms
+ * apart by default: a loop of 2 ms would run every 15.6 ms.
+ */
+class HighResolutionTimer
+{
+public:
+    HighResolutionTimer()
+        : timer_(CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                                        SYNCHRONIZE | TIMER_MODIFY_STATE))
+    {
+    }
+
+    ~HighResolutionTimer()
+    {
+        if (timer_)
+            CloseHandle(timer_);
+    }
+
+    HighResolutionTimer(const HighResolutionTimer&) = delete;
+    HighResolutionTimer& operator=(const HighResolutionTimer&) = delete;
+
+    /**
+     * @brief Sleep until the deadline, never less.
+     * @return false if the timer is not available (before Windows 10, version 1803) or fails
+     */
+    bool sleep_until(const std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds>& deadline) const
+    {
+        using Ticks = std::chrono::duration<LONGLONG, std::ratio<1, 10000000>>;  // of 100 ns
+        if (!timer_)
+            return false;
+        for (auto now = std::chrono::steady_clock::now(); now < deadline; now = std::chrono::steady_clock::now())
+        {
+            LARGE_INTEGER due_time;
+            due_time.QuadPart = -std::chrono::ceil<Ticks>(deadline - now).count();  // negative: from now
+            if (!SetWaitableTimer(timer_, &due_time, 0, nullptr, nullptr, FALSE) ||
+                WaitForSingleObject(timer_, INFINITE) != WAIT_OBJECT_0)
+                return false;
+        }
+        return true;
+    }
+
+private:
+    const HANDLE timer_;
+};
+#endif
+
+/**
+ * @brief Sleep until the deadline, with the best resolution of the operating system.
+ */
+void sleep_until(const std::chrono::time_point<std::chrono::steady_clock, std::chrono::nanoseconds>& deadline)
+{
+#ifdef _WIN32
+    // One for each thread, so that a Clock can still be copied and used in any thread
+    thread_local const HighResolutionTimer timer;
+    if (timer.sleep_until(deadline))
+        return;
+#endif
+    std::this_thread::sleep_until(deadline);
 }
 }  // namespace
 
@@ -106,7 +184,7 @@ void Clock::update_and_sleep()
     }
 
     //Sleep until the deadline
-    std::this_thread::sleep_until(next_loop_deadline_);
+    sleep_until(next_loop_deadline_);
 
     time_after_sleep_ = std::chrono::steady_clock::now();
     time_last_update_ = std::chrono::system_clock::now();

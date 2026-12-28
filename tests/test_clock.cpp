@@ -26,11 +26,13 @@
  */
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <memory>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 
 #include <marinholab/sas/core/sas_clock.hpp>
 
@@ -69,6 +71,22 @@ TEST(Clock, UpdateAndSleepKeepsThePeriod)
     EXPECT_GE(elapsed, 0.195);
     EXPECT_LT(elapsed, 2.0);
     EXPECT_NEAR(clock.get_elapsed_time_sec(), elapsed, 0.1);
+}
+
+// Windows used to wake up only in the ticks of the system, so a loop of 2 ms ran every 15.6 ms.
+// The median does not change if the machine is busy during some of the periods.
+TEST(Clock, KeepsShortPeriods)
+{
+    Clock clock(0.002);
+    clock.init();
+    std::vector<double> periods;
+    for (int i = 0; i < 201; i++)
+    {
+        clock.update_and_sleep();
+        periods.push_back(clock.get_time(Clock::TimeType::EffectiveSampling));
+    }
+    std::nth_element(periods.begin(), periods.begin() + 100, periods.end());
+    EXPECT_NEAR(periods[100], 0.002, 0.001);
 }
 
 TEST(Clock, EffectiveSamplingIsComputationalPlusIdle)
