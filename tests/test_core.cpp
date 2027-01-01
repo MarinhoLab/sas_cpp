@@ -24,10 +24,13 @@
 
 #include <atomic>
 #include <stdexcept>
+#include <string>
+#include <thread>
 #include <vector>
 
 #include <marinholab/sas/core/eigen3_std_conversions.hpp>
 #include <marinholab/sas/core/sas_core.hpp>
+#include <marinholab/sas/core/sas_object.hpp>
 #include <marinholab/sas/core/sas_shutdown_signaler.hpp>
 
 using namespace marinholab::sas::core;
@@ -38,7 +41,37 @@ Eigen::VectorXd vector(const std::vector<double>& values)
 {
     return Eigen::Map<const Eigen::VectorXd>(values.data(), static_cast<Eigen::Index>(values.size()));
 }
+
+struct NamedObject : Object
+{
+    explicit NamedObject(const std::string& name) : Object(name) {}
+};
+
+int count(const std::string& text, const std::string& word)
+{
+    int times = 0;
+    for (std::size_t i = text.find(word); i != std::string::npos; i = text.find(word, i + word.size()))
+        times++;
+    return times;
+}
 }  // namespace
+
+TEST(Object, PrintsTheLicenseOncePerClass)
+{
+    testing::internal::CaptureStdout();
+    std::vector<std::thread> threads;
+    for (int i = 0; i < 8; i++)
+        threads.emplace_back([] { NamedObject("first_class"); });
+    for (std::thread& thread : threads)
+        thread.join();
+    const NamedObject other("second_class");
+    const NamedObject again("first_class");
+    const std::string output = testing::internal::GetCapturedStdout();
+    EXPECT_EQ(count(output, "first_class (c) Murilo M. Marinho"), 1);
+    EXPECT_EQ(count(output, "second_class (c) Murilo M. Marinho"), 1);
+    EXPECT_EQ(count(output, "LGPLv3"), 2);
+    EXPECT_EQ(again.get_class_name(), "first_class");
+}
 
 TEST(IncrementalMean, MatchesTheMean)
 {
