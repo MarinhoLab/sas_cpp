@@ -29,6 +29,8 @@
 #include "marinholab/sas/core/sas_object.hpp"
 
 #include <iostream>
+#include <mutex>
+#include <set>
 
 namespace marinholab::sas::core
 {
@@ -36,11 +38,20 @@ namespace marinholab::sas::core
 /**
  * @brief Object::_print_license_header A Copyright header to help enforce LGPLv3 compliance.
  *
+ * It is printed once per class in each program, when its first object is made.
+ *
  * If you modify this method in any shape or form, you have therefore made a derivative work of
  * this library, hence you must abide to the Copyleft side of the LGPLv3.
  */
 void Object::_print_license_header(const std::string& class_name)
 {
+    // Objects can be made in several threads. The lock also keeps the lines of two headers apart.
+    static std::mutex mutex;
+    static std::set<std::string> printed_classes;
+    const std::lock_guard<std::mutex> lock(mutex);
+    if (!printed_classes.insert(class_name).second)
+        return;
+
     // Using colors: https://stackoverflow.com/questions/2616906/how-do-i-output-coloured-text-to-a-linux-terminal
     std::string blue_text("\033[1;34m");
     std::string default_color("\033[0m");
